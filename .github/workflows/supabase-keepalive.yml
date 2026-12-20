@@ -1,0 +1,31 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    name: Ping Supabase database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run a lightweight database query
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::Set the SUPABASE_DB_URL Actions secret to your Supabase PostgreSQL connection string."
+            exit 1
+          fi
+
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client
+
+          psql "$SUPABASE_DB_URL" \
+            --no-psqlrc \
+            --set=ON_ERROR_STOP=1 \
+            --command='SELECT 1;'
